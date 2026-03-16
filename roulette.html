@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>iBilib — Lucky Draw</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Sans:wght@400;500;600&family=Bangers&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--text:#e2e8f0;}
+body{
+  font-family:'DM Sans',sans-serif;min-height:100vh;
+  background:radial-gradient(ellipse at 30% 20%,#1e1245 0%,#0d0b1e 60%,#0a0818 100%);
+  color:var(--text);transition:background 1.4s ease;
+  overflow-x:hidden;position:relative;
+}
+body.won{background:radial-gradient(ellipse at 30% 20%,#3d2000 0%,#1a0f00 60%,#0d0800 100%);}
+body.lost{background:radial-gradient(ellipse at 30% 20%,#100820 0%,#0d0b1e 60%,#0a0818 100%);}
+
+.orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;transition:background 1.4s ease;}
+.orb-1{top:-15%;left:-10%;width:560px;height:560px;background:radial-gradient(circle,rgba(124,58,237,0.22) 0%,transparent 70%);}
+.orb-2{bottom:-10%;right:-5%;width:440px;height:440px;background:radial-gradient(circle,rgba(168,85,247,0.14) 0%,transparent 70%);}
+body.won .orb-1{background:radial-gradient(circle,rgba(245,158,11,0.32) 0%,transparent 70%);}
+body.won .orb-2{background:radial-gradient(circle,rgba(251,191,36,0.22) 0%,transparent 70%);}
+
+/* NAV */
+#navbar{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;height:58px;
+  background:rgba(13,11,30,0.85);backdrop-filter:blur(22px);
+  border-bottom:1px solid rgba(124,58,237,0.18);
+  transition:border-color 0.9s ease;
+}
+body.won #navbar{border-bottom-color:rgba(245,158,11,0.32);}
+.nav-logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,#7c3aed,#a855f7);
+  display:grid;place-items:center;font-size:17px;color:#fff;
+  transition:background 0.9s ease;
+}
+body.won .logo-icon{background:linear-gradient(135deg,#d97706,#f59e0b);}
+.logo-text{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:20px;
+  background:linear-gradient(90deg,#fff,#c4b5fd);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+body.won .logo-text{background:linear-gradient(90deg,#fde68a,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.archive-btn{
+  display:inline-flex;align-items:center;padding:6px 18px;border-radius:50px;
+  background:linear-gradient(135deg,#7c3aed,#a855f7);
+  color:#fff;font:600 13px 'DM Sans',sans-serif;text-decoration:none;
+  transition:transform 0.18s,background 0.9s ease;
+}
+body.won .archive-btn{background:linear-gradient(135deg,#d97706,#f59e0b);color:#1a0800;}
+.archive-btn:hover{transform:translateY(-1px);}
+
+/* MAIN */
+main{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;
+  min-height:calc(100vh - 58px);
+  padding:52px 20px 60px;
+}
+
+.eyebrow{
+  font-size:11px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;
+  opacity:0.4;margin-bottom:18px;
+  display:flex;align-items:center;gap:10px;width:100%;max-width:560px;
+}
+.eyebrow::before,.eyebrow::after{content:'';flex:1;height:1px;background:rgba(124,58,237,0.3);}
+body.won .eyebrow::before,body.won .eyebrow::after{background:rgba(245,158,11,0.35);}
+
+h1{
+  font-family:'Syne',sans-serif;font-weight:900;
+  font-size:clamp(2.1rem,5.5vw,3.6rem);line-height:1.08;
+  text-align:center;margin-bottom:12px;
+}
+.gtxt{
+  background:linear-gradient(90deg,#a855f7,#c084fc,#818cf8);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+body.won .gtxt{background:linear-gradient(90deg,#fde68a,#f59e0b,#d97706);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero-sub{font-size:15px;opacity:0.55;text-align:center;max-width:480px;line-height:1.7;margin-bottom:44px;}
+
+/* STAGE */
+.stage{display:flex;flex-direction:column;align-items:center;gap:24px;width:100%;max-width:560px;}
+
+/* SHUFFLER BOX */
+.shuffler-box{
+  width:100%;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(124,58,237,0.25);
+  border-radius:20px;padding:32px 24px;
+  display:flex;flex-direction:column;align-items:center;gap:20px;
+  position:relative;overflow:hidden;
+  transition:border-color 0.9s ease,box-shadow 0.9s ease;
+}
+body.won .shuffler-box{border-color:rgba(245,158,11,0.45);box-shadow:0 0 48px rgba(245,158,11,0.15);}
+
+/* odds pills */
+.odds-row{display:flex;gap:12px;align-items:center;}
+.opill{padding:5px 18px;border-radius:50px;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;border:1px solid;}
+.opill.w{color:#f59e0b;border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.08);}
+.opill.l{color:#a855f7;border-color:rgba(168,85,247,0.3);background:rgba(168,85,247,0.08);}
+.osep{opacity:0.2;font-size:16px;}
+
+/* DISPLAY */
+.sf-display{
+  width:100%;background:rgba(0,0,0,0.38);
+  border:1px solid rgba(124,58,237,0.2);border-radius:14px;
+  padding:30px 16px;
+  display:flex;flex-direction:column;align-items:center;gap:16px;
+  min-height:152px;justify-content:center;
+  transition:border-color 0.9s ease;
+}
+body.won .sf-display{border-color:rgba(245,158,11,0.35);}
+
+/* characters */
+.sf-row{display:flex;gap:4px;align-items:flex-end;justify-content:center;flex-wrap:nowrap;}
+.sc{
+  font-family:'Bangers',cursive;
+  font-size:clamp(32px,6vw,52px);
+  color:rgba(168,85,247,0.2);
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:0.75ch;text-align:center;
+  transition:color 0.1s;
+  user-select:none;line-height:1;
+}
+.sc.sp{min-width:0.5em;color:transparent;}
+.sc.on{color:rgba(168,85,247,0.8);text-shadow:0 0 10px rgba(168,85,247,0.55);}
+.sc.lw{color:#f59e0b;text-shadow:0 0 18px rgba(245,158,11,0.7);}
+.sc.ll{color:rgba(124,58,237,0.5);text-shadow:none;}
+
+.sf-sub{font-size:12px;opacity:0.4;letter-spacing:0.08em;text-transform:uppercase;font-weight:600;transition:color 0.4s,opacity 0.4s;}
+.sf-sub.scanning{opacity:0.7;color:#a855f7;animation:sblink 0.9s ease infinite;}
+@keyframes sblink{0%,100%{opacity:0.4}50%{opacity:0.85}}
+.sf-sub.won{color:#f59e0b;opacity:1;}
+.sf-sub.lost{color:#7c3aed;opacity:0.6;}
+
+.sf-dev{font-size:10px;opacity:0.25;letter-spacing:0.1em;font-weight:600;text-transform:uppercase;}
+body.won .sf-dev{opacity:0.45;color:#f59e0b;}
+
+/* SPIN BUTTON */
+.spin-btn{
+  width:100%;max-width:320px;
+  padding:17px 0;border-radius:50px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#7c3aed,#a855f7);
+  color:#fff;font:700 17px 'Syne',sans-serif;letter-spacing:0.05em;
+  position:relative;overflow:hidden;
+  animation:pulsebtn 2.6s infinite;
+  transition:transform 0.18s,opacity 0.3s,background 0.9s ease;
+}
+.spin-btn::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(255,255,255,0.14) 0%,transparent 55%);
+  border-radius:50px;pointer-events:none;
+}
+.spin-btn:hover:not(:disabled){transform:translateY(-3px);}
+.spin-btn:disabled{opacity:0.35;cursor:not-allowed;animation:none;}
+@keyframes pulsebtn{
+  0%,100%{box-shadow:0 0 0 0 rgba(168,85,247,0.55),0 6px 28px rgba(124,58,237,0.35)}
+  50%{box-shadow:0 0 0 18px rgba(168,85,247,0),0 6px 28px rgba(124,58,237,0.55)}
+}
+
+/* TICKET */
+.ticket-wrap{
+  width:100%;max-width:430px;
+  opacity:0;transform:translateY(22px);
+  transition:opacity 0.7s ease,transform 0.7s cubic-bezier(0.34,1.56,0.64,1);
+}
+.ticket-wrap.show{opacity:1;transform:translateY(0);}
+
+.ticket{
+  border-radius:18px;padding:24px 26px;
+  position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.1);
+}
+.t-purple{background:linear-gradient(135deg,#5b21b6,#7c3aed,#9333ea);}
+.t-gold{
+  background:linear-gradient(135deg,#92400e,#d97706,#f59e0b,#fde68a,#f59e0b,#d97706,#92400e);
+  background-size:300% 300%;animation:tgold 3s ease infinite;
+}
+@keyframes tgold{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.ticket::before{
+  content:'FREE PHOTOBOOTH PASS';
+  position:absolute;top:10px;right:14px;
+  font-size:8px;font-weight:700;letter-spacing:0.15em;
+  color:rgba(255,255,255,0.28);pointer-events:none;
+}
+.t-gold::before{color:rgba(26,8,0,0.28);}
+
+.t-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(255,255,255,0.14);border-radius:50px;
+  padding:3px 12px;font-size:10px;font-weight:700;letter-spacing:0.1em;
+  text-transform:uppercase;color:rgba(255,255,255,0.85);margin-bottom:14px;
+}
+.t-gold .t-badge{background:rgba(26,8,0,0.12);color:rgba(26,8,0,0.65);}
+
+.t-head{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+.t-cam{
+  width:48px;height:48px;border-radius:12px;
+  background:rgba(255,255,255,0.14);
+  display:grid;place-items:center;font-size:22px;flex-shrink:0;
+}
+.t-gold .t-cam{background:rgba(26,8,0,0.1);}
+.t-name{font-family:'Syne',sans-serif;font-weight:800;font-size:19px;color:#fff;line-height:1;}
+.t-org{font-size:12px;color:rgba(255,255,255,0.6);margin-top:3px;}
+.t-gold .t-name{color:#1a0800;}
+.t-gold .t-org{color:rgba(26,8,0,0.55);}
+
+.t-divider{
+  height:1px;background:rgba(255,255,255,0.18);
+  margin:0 -26px 16px;position:relative;
+}
+.t-gold .t-divider{background:rgba(26,8,0,0.15);}
+.t-divider::before,.t-divider::after{
+  content:'';position:absolute;width:20px;height:20px;border-radius:50%;
+  background:#0d0b1e;top:-10px;
+}
+body.won .t-divider::before,body.won .t-divider::after{background:#1a0f00;}
+.t-divider::before{left:-10px;}
+.t-divider::after{right:-10px;}
+
+.t-code{
+  font-family:'Bangers',cursive;font-size:36px;letter-spacing:9px;
+  color:#fff;text-align:center;margin-bottom:5px;
+}
+.t-gold .t-code{color:#1a0800;}
+.t-valid{font-size:11px;color:rgba(255,255,255,0.45);text-align:center;letter-spacing:0.06em;}
+.t-gold .t-valid{color:rgba(26,8,0,0.45);}
+.t-devid{margin-top:10px;font-size:9px;color:rgba(255,255,255,0.22);text-align:center;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;}
+.t-gold .t-devid{color:rgba(26,8,0,0.22);}
+
+.ticket-action{margin-top:18px;display:flex;justify-content:center;}
+
+/* LOSE CARD */
+.lose-card{
+  width:100%;max-width:430px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(124,58,237,0.18);border-radius:18px;
+  padding:36px 28px;text-align:center;
+  opacity:0;transform:translateY(22px);
+  transition:opacity 0.7s ease,transform 0.7s cubic-bezier(0.34,1.56,0.64,1);
+}
+.lose-card.show{opacity:1;transform:translateY(0);}
+.lose-emoji{font-size:56px;display:block;margin-bottom:14px;}
+.lose-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.7rem;
+  background:linear-gradient(90deg,#7c3aed,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:10px;}
+.lose-sub{font-size:14px;opacity:0.48;line-height:1.75;margin-bottom:24px;}
+
+/* BUTTONS */
+.btn-gold{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:12px 26px;border-radius:50px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#d97706,#f59e0b);
+  color:#1a0800;font:700 15px 'Syne',sans-serif;
+  transition:transform 0.18s,box-shadow 0.18s;text-decoration:none;
+}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(245,158,11,0.45);}
+.btn-muted{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:12px 26px;border-radius:50px;
+  border:1px solid rgba(124,58,237,0.3);cursor:pointer;
+  background:rgba(124,58,237,0.1);color:#c4b5fd;
+  font:600 14px 'DM Sans',sans-serif;
+  transition:transform 0.18s;text-decoration:none;
+}
+.btn-muted:hover{transform:translateY(-2px);background:rgba(124,58,237,0.18);}
+
+/* ALREADY USED */
+.already{
+  display:flex;flex-direction:column;align-items:center;
+  gap:20px;width:100%;max-width:480px;text-align:center;
+}
+.already-icon{font-size:62px;}
+.already-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.75rem;}
+.already-sub{font-size:15px;opacity:0.48;line-height:1.75;}
+
+/* CONFETTI */
+.cf{position:fixed;pointer-events:none;z-index:400;opacity:0;animation:cffall 3.2s ease forwards;}
+@keyframes cffall{0%{opacity:1;transform:translateY(-10px) rotate(0deg);}80%{opacity:1;}100%{opacity:0;transform:translateY(100vh) rotate(620deg) scale(0.3);}}
+
+.hidden{display:none!important;}
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<nav id="navbar">
+  <div class="nav-logo">
+    <div class="logo-icon">⊞</div>
+    <span class="logo-text">iBilib</span>
+  </div>
+  <a href="https://ibilibanhs.vercel.app/" target="_blank" class="archive-btn">iBilib Archives</a>
+</nav>
+
+<main id="root"></main>
+
+<script>
+/* ═══════════════════════════════════════════
+   DEVICE FINGERPRINT → stable hex ID
+═══════════════════════════════════════════ */
+function getDeviceId(){
+  const k='ibidev_id_v2';
+  let cached=localStorage.getItem(k);
+  if(cached) return cached;
+
+  let cvFP='';
+  try{
+    const cv=document.createElement('canvas');
+    cv.width=220;cv.height=60;
+    const x=cv.getContext('2d');
+    x.textBaseline='top';
+    x.font="14px 'DM Sans',sans-serif";
+    x.fillStyle='#7c3aed';x.fillRect(0,0,220,60);
+    x.fillStyle='#fde68a';x.fillText('iBilib-Roulette-2026-draw',2,4);
+    x.fillStyle='rgba(124,58,237,0.6)';
+    x.beginPath();x.arc(110,30,18,0,Math.PI*2);x.fill();
+    x.fillStyle='rgba(245,158,11,0.4)';
+    x.fillRect(60,10,80,8);
+    cvFP=cv.toDataURL();
+  }catch(e){}
+
+  const sig=[
+    navigator.userAgent||'',
+    navigator.language||'',
+    navigator.platform||'',
+    (screen.width||0)+'x'+(screen.height||0),
+    screen.colorDepth||0,
+    screen.pixelDepth||0,
+    Intl.DateTimeFormat().resolvedOptions().timeZone||'',
+    navigator.hardwareConcurrency||0,
+    navigator.maxTouchPoints||0,
+  ].join('||');
+
+  const raw=cvFP+sig;
+
+  function fnv1a(s){
+    let h=2166136261;
+    for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+    return h.toString(16).padStart(8,'0');
+  }
+  const id=fnv1a(raw)+fnv1a(raw.split('').reverse().join(''));
+  localStorage.setItem(k,id);
+  return id;
+}
+
+/* ═══════════════════════════════════════════
+   TICKET CODE — deterministic from device ID
+═══════════════════════════════════════════ */
+function makeCode(devId){
+  const set='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c='';
+  for(let i=0;i<8;i++){
+    const byte=parseInt(devId.slice(i*2,i*2+2)||'00',16);
+    c+=set[byte%set.length];
+  }
+  return c.slice(0,4)+'-'+c.slice(4);
+}
+
+/* ═══════════════════════════════════════════
+   OUTCOME — seeded from device ID, 45% WIN
+═══════════════════════════════════════════ */
+function getOutcome(devId){
+  // Use middle 4 hex digits for good distribution
+  const n=parseInt(devId.slice(4,8),16); // 0–65535
+  return(n%100)<30;
+}
+
+/* ═══════════════════════════════════════════
+   PERSISTENCE
+═══════════════════════════════════════════ */
+const RESULT_KEY='ibidev_result_v2';
+function getStored(){try{return JSON.parse(localStorage.getItem(RESULT_KEY)||'null');}catch{return null;}}
+function setStored(r){try{localStorage.setItem(RESULT_KEY,JSON.stringify(r));}catch{}}
+
+/* ═══════════════════════════════════════════
+   GLOBALS
+═══════════════════════════════════════════ */
+const DEV_ID  = getDeviceId();
+const DEV_CODE= makeCode(DEV_ID);
+const OUTCOME = getOutcome(DEV_ID);
+const DEVSHOW = DEV_ID.slice(0,4).toUpperCase()+'···'+DEV_ID.slice(-4).toUpperCase();
+
+/* ═══════════════════════════════════════════
+   TEXT SHUFFLER
+═══════════════════════════════════════════ */
+const GLYPHS='ABCDEFGHJKLMNPQRSTUVWXYZ0123456789@#!$%&?*';
+const WIN_PHRASE ='YOU  WIN!';
+const LOSE_PHRASE='NO  LUCK.';
+
+function rg(){return GLYPHS[Math.floor(Math.random()*GLYPHS.length)];}
+
+function buildRow(text, rowEl){
+  rowEl.innerHTML='';
+  return [...text].map(ch=>{
+    const s=document.createElement('span');
+    s.className='sc'+(ch===' '?' sp':'');
+    s.textContent=ch===' '?' ':ch;
+    rowEl.appendChild(s);
+    return s;
+  });
+}
+
+function runShuffler(won, onDone){
+  const rowEl   = document.getElementById('sfRow');
+  const subEl   = document.getElementById('sfSub');
+  const phrase  = won ? WIN_PHRASE : LOSE_PHRASE;
+  const allSpans= buildRow(phrase.replace(/[^ ]/g,'·'), rowEl);
+
+  // separate non-space spans and their target chars
+  const targets=[];
+  let ci=0;
+  [...phrase].forEach((ch,i)=>{
+    if(ch!==' ') targets.push({span:allSpans[i],char:ch});
+    else ci++;
+  });
+
+  subEl.className='sf-sub scanning';
+  subEl.textContent='Scanning device…';
+
+  // ── Phase 1: fast scramble (55 frames × 38ms ≈ 2.1s) ──
+  let f=0, SCRAMBLE=55;
+  function scramble(){
+    targets.forEach(t=>{
+      t.span.textContent=rg();
+      t.span.className='sc on';
+    });
+    f++;
+    if(f<SCRAMBLE){setTimeout(scramble,38);}
+    else{
+      subEl.textContent='Calculating result…';
+      lockIn();
+    }
+  }
+  scramble();
+
+  // ── Phase 2: lock chars one by one ──
+  function lockIn(){
+    let locked=0;
+    const iv=setInterval(()=>{
+      // scramble remaining
+      targets.forEach((t,i)=>{
+        if(i>=locked){t.span.textContent=rg();t.span.className='sc on';}
+      });
+      // lock current
+      if(locked<targets.length){
+        const t=targets[locked];
+        t.span.textContent=t.char;
+        t.span.className='sc '+(won?'lw':'ll');
+        locked++;
+      }
+      if(locked>=targets.length){
+        clearInterval(iv);
+        setTimeout(()=>{
+          subEl.className='sf-sub '+(won?'won':'lost');
+          subEl.textContent=won?'✦ You won! ✦':'Better luck next time';
+          onDone();
+        },250);
+      }
+    },120);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   CONFETTI
+═══════════════════════════════════════════ */
+function confetti(){
+  const colors=['#fde68a','#f59e0b','#d97706','#fff','#fbbf24','#a855f7','#c084fc'];
+  for(let i=0;i<110;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='cf';
+      const sz=5+Math.random()*10;
+      el.style.cssText=`left:${3+Math.random()*94}%;top:${-8+Math.random()*12}%;
+        width:${sz}px;height:${sz}px;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+        border-radius:${Math.random()<0.5?'50%':'2px'};
+        animation-duration:${2.4+Math.random()*2.2}s;
+        animation-delay:${Math.random()*0.5}s;`;
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),5500);
+    },i*22);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   RENDER: SPIN PAGE
+═══════════════════════════════════════════ */
+function renderSpin(){
+  const root=document.getElementById('root');
+  root.innerHTML=`
+    <div class="eyebrow">iBilib Photobooth · Lucky Draw</div>
+    <h1>One Chance to Win<br><span class="gtxt">Free Photobooth!</span></h1>
+    <p class="hero-sub">Every device gets exactly <strong style="color:#c084fc;font-weight:700">one spin</strong>. 30% chance to win — make it count!</p>
+
+    <div class="stage">
+      <div class="shuffler-box">
+
+        <div class="odds-row">
+          <div class="opill w">30% Win</div>
+          <div class="osep">·</div>
+          <div class="opill l">70% Lose</div>
+        </div>
+
+        <div class="sf-display">
+          <div class="sf-row" id="sfRow">
+            <span class="sc">·</span>
+            <span class="sc">·</span>
+            <span class="sc">·</span>
+            <span class="sc sp"> </span>
+            <span class="sc">·</span>
+            <span class="sc">·</span>
+            <span class="sc">·</span>
+            <span class="sc sp"> </span>
+            <span class="sc">·</span>
+          </div>
+          <div class="sf-sub" id="sfSub">Press spin to reveal your fate</div>
+          <div class="sf-dev">Device · ${DEVSHOW}</div>
+        </div>
+
+        <button class="spin-btn" id="spinBtn">✦ SPIN YOUR FATE ✦</button>
+
+      </div>
+
+      <div class="ticket-wrap" id="ticketWrap"></div>
+      <div class="lose-card" id="loseCard"></div>
+    </div>
+  `;
+
+  document.getElementById('spinBtn').addEventListener('click', doSpin);
+}
+
+function doSpin(){
+  const btn=document.getElementById('spinBtn');
+  btn.disabled=true;
+  btn.textContent='REVEALING…';
+
+  runShuffler(OUTCOME, ()=>{
+    // save result
+    const r={outcome:OUTCOME?'win':'lose',code:OUTCOME?DEV_CODE:null,date:new Date().toLocaleDateString(),devId:DEV_ID};
+    setStored(r);
+
+    if(OUTCOME){
+      document.body.classList.add('won');
+      setTimeout(()=>{showWin(r);confetti();},500);
+    } else {
+      document.body.classList.add('lost');
+      setTimeout(showLose,500);
+    }
+  });
+}
+
+function showWin(r){
+  const wrap=document.getElementById('ticketWrap');
+  wrap.innerHTML=`
+    <div class="ticket t-gold">
+      <div class="t-badge">🎟 You Won!</div>
+      <div class="t-head">
+        <div class="t-cam">📸</div>
+        <div>
+          <div class="t-name">Photobooth Pass</div>
+          <div class="t-org">iBilib · Aringay NHS · 2026</div>
+        </div>
+      </div>
+      <div class="t-divider"></div>
+      <div class="t-code">${r.code}</div>
+      <div class="t-valid">Valid for 1 free photobooth session · Show at booth</div>
+      <div class="t-devid">Device ${DEVSHOW} · Issued ${r.date}</div>
+    </div>
+    <div class="ticket-action">
+      <a href="https://ibilibanhs.vercel.app/" target="_blank" class="btn-gold">📸 Go to iBilib Photobooth</a>
+    </div>
+  `;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>wrap.classList.add('show')));
+}
+
+function showLose(){
+  const card=document.getElementById('loseCard');
+  card.innerHTML=`
+    <span class="lose-emoji">😔</span>
+    <div class="lose-title">Not This Time</div>
+    <p class="lose-sub">Your device has been registered. Unfortunately you didn't win a free session — but you're always welcome at the iBilib Photobooth!</p>
+    <a href="https://ibilibanhs.vercel.app/" target="_blank" class="btn-muted">Visit iBilib Photobooth →</a>
+  `;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>card.classList.add('show')));
+}
+
+/* ═══════════════════════════════════════════
+   RENDER: ALREADY PLAYED
+═══════════════════════════════════════════ */
+function renderAlready(stored){
+  const won=stored.outcome==='win';
+  if(won) document.body.classList.add('won');
+
+  const root=document.getElementById('root');
+  root.innerHTML=`
+    <div class="eyebrow">iBilib Photobooth · Lucky Draw</div>
+    <h1>${won?'Your Ticket 🎉':'Already Played'}<br><span class="gtxt">${won?'Free Photobooth Pass!':'One Spin Per Device'}</span></h1>
+    <div class="stage">
+      <div class="already">
+        ${won?`
+          <p style="font-size:14px;opacity:0.5;text-align:center;line-height:1.7;max-width:380px;">
+            This device won! Here's your saved ticket — show it at the booth.
+          </p>
+          <div class="ticket t-gold" style="width:100%;">
+            <div class="t-badge">🎟 Winner!</div>
+            <div class="t-head">
+              <div class="t-cam">📸</div>
+              <div>
+                <div class="t-name">Photobooth Pass</div>
+                <div class="t-org">iBilib · Aringay NHS · 2026</div>
+              </div>
+            </div>
+            <div class="t-divider"></div>
+            <div class="t-code">${stored.code}</div>
+            <div class="t-valid">Valid for 1 free photobooth session · Show at booth</div>
+            <div class="t-devid">Device ${DEVSHOW} · Issued ${stored.date}</div>
+          </div>
+          <a href="https://ibilibanhs.vercel.app/" target="_blank" class="btn-gold">📸 Go to iBilib Photobooth</a>
+        `:`
+          <div class="already-icon">🔒</div>
+          <div class="already-title">Already Played</div>
+          <p class="already-sub">This device has already used its one spin. Each device only gets one chance — no second tries allowed!</p>
+          <a href="https://ibilibanhs.vercel.app/" target="_blank" class="btn-muted">Visit iBilib Photobooth →</a>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+/* ═══════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════ */
+(function boot(){
+  const stored=getStored();
+  if(stored){
+    renderAlready(stored);
+  } else {
+    renderSpin();
+  }
+})();
+</script>
+</body>
+</html>
